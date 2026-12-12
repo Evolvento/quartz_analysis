@@ -1,0 +1,85 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+env/
+
+# JavaScript
+node_modules/
+dist/
+*.log
+
+# IDE and OS files
+.codex/
+.agents/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Application runtime state and generated reports
+app/storage/outputs/
+app/storage/models/
+app/storage/training/
+outputs/
+render_citations_check/
+
+# Database dumps and local databases
+*.dump
+*.sqlite
+*.sqlite3
+
+# Model weights and generated research snapshots
+*.pth
+*.pt
+*.onnx
+*.onnx.data
+!/app/backend/models/ecpn/MLEEP(max-input).pth
+!/app/backend/models/ecpn/MLEEP(multi-inputs).pth
+!/app/backend/models/ecpn/MLEEP-single.onnx
+!/app/backend/models/ecpn/MLEEP-single.onnx.data
+!/app/backend/models/ecpn/MLEEP-multi.onnx
+ECPN/ecpn_env/
+ECPN/prompt.txt
+ECPN/result/
+
+# Archives and packaged snapshots
+*.zip
+*.7z
+*.rar
+
+# Large scientific datasets stored beside the source tree
+Абиссальные перидотиты*/
+Ксенолиты перидотитов*/
+Кумуляты перидотитов*/
+*.ctf
+*.h5atex
+
+# Large office/media artifacts are deliverables, not source code
+*.doc
+*.docx
+*.pdf
+*.ppt
+*.pptx
+*.mp4
+
+# Temporary document-inspection outputs
+._docx_work/
+_docx_work/original_templates/
+
+# Local desktop build environment
+app/.venv-desktop/
+app/.build-staging/
+build/
+app/.desktop-smoke/

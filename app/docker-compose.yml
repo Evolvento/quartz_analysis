@@ -1,0 +1,78 @@
+name: fqw_codex
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: grain_analysis
+      POSTGRES_USER: grain
+      POSTGRES_PASSWORD: grain
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U grain -d grain_analysis"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    image: fqw_codex-backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DATABASE_URL: postgresql+psycopg://grain:grain@db:5432/grain_analysis
+      FRONTEND_ORIGINS: http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+      ECPN_DEVICE: cpu
+      ECPN_RUNTIME: torch
+    volumes:
+      - ./storage:/workspace/app/storage
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker:
+    image: fqw_codex-backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: celery -A backend.app.tasks.celery_app worker --loglevel=info --pool=solo
+    environment:
+      DATABASE_URL: postgresql+psycopg://grain:grain@db:5432/grain_analysis
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+      ECPN_DEVICE: cpu
+      ECPN_RUNTIME: torch
+    volumes:
+      - ./storage:/workspace/app/storage
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:

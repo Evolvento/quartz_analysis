@@ -1,0 +1,22 @@
+storage/
+outputs/
+frontend/node_modules/
+frontend/dist/
+frontend.7z
+storage_outputs.zip
+*.zip
+*.7z
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/
+
+# Windows standalone build artifacts are not part of Docker images
+.venv-desktop/
+.build-staging/
+build/
+dist/
+.desktop-smoke/
+**/*.onnx
+**/*.onnx.data
+*.dump
+*.log

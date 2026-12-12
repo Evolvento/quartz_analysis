@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+python-multipart
+numpy
+opencv-python-headless
+timm
+sqlalchemy
+psycopg[binary]
+openpyxl
+celery
+redis

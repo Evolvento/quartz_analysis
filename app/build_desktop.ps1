@@ -8,10 +8,14 @@ Set-Location $PSScriptRoot
 function Restore-ProcessEnvironmentVariable {
     param(
         [Parameter(Mandatory = $true)][string]$Name,
-        [AllowNull()][string]$Value
+        [AllowNull()]$Value
     )
 
-    [Environment]::SetEnvironmentVariable($Name, $Value, "Process")
+    if ($null -eq $Value) {
+        Remove-Item -LiteralPath "Env:$Name" -ErrorAction SilentlyContinue
+    } else {
+        [Environment]::SetEnvironmentVariable($Name, $Value, "Process")
+    }
 }
 
 function Get-FreeLocalPort {
@@ -43,6 +47,8 @@ $previousSmokePort = [Environment]::GetEnvironmentVariable("GRAIN_ANALYSIS_PORT"
 $previousNoBrowser = [Environment]::GetEnvironmentVariable("GRAIN_ANALYSIS_NO_BROWSER", "Process")
 $previousStorageDir = [Environment]::GetEnvironmentVariable("STORAGE_DIR", "Process")
 $previousDatabaseUrl = [Environment]::GetEnvironmentVariable("DATABASE_URL", "Process")
+$previousTemp = [Environment]::GetEnvironmentVariable("TEMP", "Process")
+$previousTmp = [Environment]::GetEnvironmentVariable("TMP", "Process")
 
 try {
     try {
@@ -150,6 +156,8 @@ try {
     $env:GRAIN_ANALYSIS_PORT = [string]$smokePort
     $env:GRAIN_ANALYSIS_NO_BROWSER = "1"
     $env:STORAGE_DIR = Join-Path $stagingRunDir "smoke_storage"
+    $env:TEMP = $stagingRunDir
+    $env:TMP = $stagingRunDir
     $env:DATABASE_URL = "sqlite:///" + (Join-Path $env:STORAGE_DIR "smoke.sqlite3").Replace('\', '/')
     $desktopProcess = Start-Process -FilePath $exe -WorkingDirectory $PSScriptRoot -WindowStyle Hidden -PassThru
     $baseUrl = "http://127.0.0.1:$smokePort"
@@ -210,6 +218,17 @@ try {
         }
     }
 
+    $calibration = @{
+        line = @{ x1 = 5; y1 = 5; x2 = 105; y2 = 5 }
+        microns = 100
+        removeCracks = $false
+    } | ConvertTo-Json -Compress
+    $sample = Invoke-RestMethod -Uri "$baseUrl/process-sample" -Method Post `
+        -ContentType "application/json" -Body $calibration -TimeoutSec 180
+    if ($sample.id -ne "sample" -or $sample.segmentation_source -notlike "*:onnx" -or -not $sample.variants.Count) {
+        throw "GrainAnalysis.exe failed to segment the bundled sample with ONNX."
+    }
+
     Write-Host "Built and smoke-tested: $exe"
     Get-Item -LiteralPath $exe | Select-Object FullName, Length, LastWriteTime
 } finally {
@@ -223,6 +242,8 @@ try {
     Restore-ProcessEnvironmentVariable -Name "GRAIN_ANALYSIS_NO_BROWSER" -Value $previousNoBrowser
     Restore-ProcessEnvironmentVariable -Name "STORAGE_DIR" -Value $previousStorageDir
     Restore-ProcessEnvironmentVariable -Name "DATABASE_URL" -Value $previousDatabaseUrl
+    Restore-ProcessEnvironmentVariable -Name "TEMP" -Value $previousTemp
+    Restore-ProcessEnvironmentVariable -Name "TMP" -Value $previousTmp
 
     if ($null -ne $stagingRunDir -and (Test-Path -LiteralPath $stagingRunDir)) {
         $resolvedRunDir = (Resolve-Path -LiteralPath $stagingRunDir).ProviderPath
